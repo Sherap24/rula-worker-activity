@@ -1,0 +1,26 @@
+# Frozen experiment protocol after Week 7 (do not retune using test).
+
+protocol_name: week7_freeze_v1
+frozen_at: "2026-07-27"
+random_seed: 42
+label_column: canonical_activity
+
+data:
+  source: cwpv
+  view_id: camera_1
+  train_val_features: data/processed/cwpv/features_train_val.parquet
+  test_features: data/processed/cwpv/features_test.parquet
+  splits_policy: train_fit_validation_select_test_once
+
+model:
+  name: random_forest
+  feature_set: full
+  model_dir: outputs/models
+  artifact: cwpv_baseline_random_forest.joblib
+  meta: cwpv_baseline_meta.yaml
+
+notes:
+  - Selected model is strongest full-feature baseline on validation (RF).
+  - Ablations informed interpretation; selection did not use the test split.
+  - CMA comparison deferred (dataset not downloaded).
+  - Phone clips remain evaluation-only (domain transfer).

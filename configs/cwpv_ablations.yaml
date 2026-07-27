@@ -1,0 +1,21 @@
+# CWPV Week 7 feature-set ablations (validation only; never tune on test)
+
+feature_sets:
+  - full
+  - angles
+  - kinematics
+  - angles_kinematics
+  - sequence_only
+  - window_only
+
+models:
+  - logistic_regression
+  - random_forest
+
+random_seed: 42
+label_column: canonical_activity
+persist_models: false
+
+outputs:
+  metrics_csv: data/processed/week7/ablation_metrics.csv
+  report: reports/week7_ablations.md

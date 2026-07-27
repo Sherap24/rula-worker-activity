@@ -52,6 +52,7 @@ def _manifest_paths(paths, splits: list[str]) -> list[tuple[str, Path]]:
     mapping = {
         "train": paths.manifests_dir / "cwpv_train.csv",
         "validation": paths.manifests_dir / "cwpv_validation.csv",
+        "test": paths.manifests_dir / "cwpv_test.csv",
     }
     return [(name, mapping[name]) for name in splits if name in mapping]
 
@@ -68,7 +69,11 @@ def extract_cwpv_features(
     view_id: str | None = None,
     frame_stride: int | None = None,
 ) -> CwpvFeatureExtractionResult:
-    """Extract pose landmarks and kinematic features for train/validation splits."""
+    """Extract pose landmarks and kinematic features for requested CWPV splits.
+
+    Default is train/validation only. Pass ``splits=['test']`` for one-shot
+    Week 8 held-out feature extraction (writes ``features_test.parquet``).
+    """
     root = find_repo_root()
     paths = resolve_paths_config(repo_root=root, require_data_root=True)
     assert paths.data_root is not None
@@ -89,7 +94,7 @@ def extract_cwpv_features(
     manifest_list = _manifest_paths(paths, splits)
     if not manifest_list:
         raise FileNotFoundError(
-            "CWPV train/validation manifests not found. Run build-cwpv-baseline first."
+            "CWPV manifests not found for requested splits. Run build-cwpv-baseline first."
         )
 
     rows: list[dict[str, Any]] = []
@@ -168,17 +173,25 @@ def extract_cwpv_features(
                     print(f"  ERROR {rel}: {exc}", flush=True)
     features_df = pd.DataFrame(rows)
     out_cfg = feature_cfg.get("output", {})
-    output_path = root / out_cfg.get(
-        "train_val_features",
-        "data/processed/cwpv/features_train_val.parquet",
-    )
+    test_only = set(splits) == {"test"}
+    if test_only:
+        output_path = root / out_cfg.get(
+            "test_features",
+            "data/processed/cwpv/features_test.parquet",
+        )
+        default_report = "reports/cwpv_pose_feature_extraction_test.md"
+    else:
+        output_path = root / out_cfg.get(
+            "train_val_features",
+            "data/processed/cwpv/features_train_val.parquet",
+        )
+        default_report = "reports/cwpv_pose_feature_extraction.md"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     features_df.to_parquet(output_path, index=False)
 
-    report_path = root / out_cfg.get(
-        "report",
-        "reports/cwpv_pose_feature_extraction.md",
-    )
+    report_path = root / out_cfg.get("report", default_report)
+    if test_only:
+        report_path = root / default_report
     _write_report(features_df, errors, splits, report_path, window_size, stride)
 
     return CwpvFeatureExtractionResult(

@@ -46,13 +46,13 @@ Rule-based or geometry-based **indicators**, not activity classes:
 | Week | Focus |
 |------|-------|
 | 1 | Scoping, literature, feasibility |
-| 2 | Data schema, inventory, environment (**current foundation**) |
+| 2 | Data schema, inventory, environment |
 | 3 | Pose extraction, movement features, annotated samples |
 | 4 | Sliding-window baseline classifiers |
 | 5 | Local smartphone domain transfer |
 | 6 | Ergonomic rules + zone events + end-to-end report |
-| 7 | Refinement, ablations, optional CMA comparison |
-| 8 | Final validation, documentation, manuscript |
+| 7 | Refinement, ablations (**CMA deferred**) |
+| 8 | Final validation, documentation, manuscript (**current close-out**) |
 
 ## Out of scope (this phase)
 

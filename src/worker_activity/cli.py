@@ -25,6 +25,10 @@ from worker_activity.features.cwpv_feature_pipeline import extract_cwpv_features
 from worker_activity.features.smartphone_feature_pipeline import extract_smartphone_features
 from worker_activity.models.baseline_classifier import train_cwpv_baseline_classifiers
 from worker_activity.models.domain_transfer import evaluate_domain_transfer
+from worker_activity.models.ablations import run_cwpv_ablations
+from worker_activity.models.error_analysis import analyze_cwpv_errors
+from worker_activity.models.heldout_eval import eval_cwpv_test
+from worker_activity.week8_report import build_week8_report
 from worker_activity.data.inventory import audit_data_sources, build_inventory
 from worker_activity.data.manifests import write_inventory_csv, write_inventory_parquet
 from worker_activity.data.schema import validate_inventory_frame
@@ -75,7 +79,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     extract_cwpv_feat = sub.add_parser(
         "extract-cwpv-features",
-        help="Extract MediaPipe pose features from CWPV train/validation manifests",
+        help="Extract MediaPipe pose features from CWPV manifests",
     )
     extract_cwpv_feat.add_argument(
         "--max-videos",
@@ -89,10 +93,41 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional view_id filter (e.g. camera_1) to reduce runtime",
     )
+    extract_cwpv_feat.add_argument(
+        "--splits",
+        type=str,
+        default=None,
+        help="Comma-separated splits (default: train,validation). Use 'test' for Week 8 held-out features.",
+    )
 
     sub.add_parser(
         "train-cwpv-baseline",
         help="Train baseline classifiers on train split; evaluate validation only",
+    )
+
+    sub.add_parser(
+        "run-cwpv-ablations",
+        help="Week 7 feature-set ablations on CWPV validation (never test)",
+    )
+
+    analyze_err = sub.add_parser(
+        "analyze-cwpv-errors",
+        help="Week 7 validation error analysis from baseline predictions",
+    )
+    analyze_err.add_argument(
+        "--model",
+        default="random_forest",
+        help="Model name filter in predictions CSV (default: random_forest)",
+    )
+
+    sub.add_parser(
+        "eval-cwpv-test",
+        help="Week 8 one-shot held-out CWPV test eval with frozen models",
+    )
+
+    sub.add_parser(
+        "build-week8-report",
+        help="Assemble Week 8 final research package markdown report",
     )
 
     extract_phone = sub.add_parser(
@@ -243,6 +278,10 @@ def main(argv: list[str] | None = None) -> int:
         "extract-cml-features": cmd_extract_cml_features,
         "extract-cwpv-features": cmd_extract_cwpv_features,
         "train-cwpv-baseline": cmd_train_cwpv_baseline,
+        "run-cwpv-ablations": cmd_run_cwpv_ablations,
+        "analyze-cwpv-errors": cmd_analyze_cwpv_errors,
+        "eval-cwpv-test": cmd_eval_cwpv_test,
+        "build-week8-report": cmd_build_week8_report,
         "extract-smartphone-features": cmd_extract_smartphone_features,
         "evaluate-domain-transfer": cmd_evaluate_domain_transfer,
         "screen-ergonomics": cmd_screen_ergonomics,
@@ -553,13 +592,21 @@ def cmd_extract_cml_features(_args: argparse.Namespace) -> int:
 def cmd_extract_cwpv_features(args: argparse.Namespace) -> int:
     paths = resolve_paths_config(require_data_root=True)
     ensure_repo_output_dirs(paths)
+    splits = None
+    if getattr(args, "splits", None):
+        splits = [s.strip() for s in str(args.splits).split(",") if s.strip()]
     try:
-        result = extract_cwpv_features(max_videos=args.max_videos, view_id=args.view)
+        result = extract_cwpv_features(
+            max_videos=args.max_videos,
+            view_id=args.view,
+            splits=splits,
+        )
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
-    print("CWPV pose feature extraction complete (train/validation only).")
+    split_label = ",".join(splits) if splits else "train,validation"
+    print(f"CWPV pose feature extraction complete ({split_label}).")
     print(f"  Feature rows: {len(result.features)} -> {result.output_path}")
     print(f"  Report: {result.report_path}")
     if result.errors:
@@ -585,6 +632,76 @@ def cmd_train_cwpv_baseline(_args: argparse.Namespace) -> int:
         print(f"  Saved models: {result.model_dir}")
     for warning in result.warnings:
         print(f"  WARNING: {warning}")
+    return 0
+
+
+def cmd_run_cwpv_ablations(_args: argparse.Namespace) -> int:
+    paths = resolve_paths_config()
+    ensure_repo_output_dirs(paths)
+    try:
+        result = run_cwpv_ablations()
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print("CWPV ablations complete.")
+    print(f"  Rows: {len(result.metrics)}")
+    print(f"  Metrics CSV: {result.metrics_path}")
+    print(f"  Report: {result.report_path}")
+    print(f"  Freeze note: {result.freeze_report_path}")
+    for warning in result.warnings:
+        print(f"  NOTE: {warning}")
+    return 0
+
+
+def cmd_analyze_cwpv_errors(args: argparse.Namespace) -> int:
+    paths = resolve_paths_config()
+    ensure_repo_output_dirs(paths)
+    try:
+        result = analyze_cwpv_errors(model_filter=args.model)
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print("CWPV error analysis complete.")
+    print(f"  Report: {result.report_path}")
+    for warning in result.warnings:
+        print(f"  NOTE: {warning}")
+    return 0
+
+
+def cmd_eval_cwpv_test(_args: argparse.Namespace) -> int:
+    paths = resolve_paths_config()
+    ensure_repo_output_dirs(paths)
+    try:
+        result = eval_cwpv_test()
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print("CWPV held-out test evaluation complete.")
+    for name, metrics in result.metrics.items():
+        print(f"  {name}: accuracy={metrics['accuracy']:.4f}, macro_f1={metrics['macro_f1']:.4f}")
+    print(f"  Report: {result.report_path}")
+    print(f"  Predictions: {result.predictions_path}")
+    for warning in result.warnings:
+        print(f"  NOTE: {warning}")
+    return 0
+
+
+def cmd_build_week8_report(_args: argparse.Namespace) -> int:
+    paths = resolve_paths_config()
+    ensure_repo_output_dirs(paths)
+    try:
+        result = build_week8_report()
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print("Week 8 final package report complete.")
+    print(f"  Report: {result.report_path}")
+    for warning in result.warnings:
+        print(f"  NOTE: {warning}")
     return 0
 
 
