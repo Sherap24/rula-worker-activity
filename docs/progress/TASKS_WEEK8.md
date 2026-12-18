@@ -14,7 +14,7 @@ One-shot **held-out CWPV test** evaluation with the Week 7 frozen protocol, refr
 
 ## Week 8 — Items
 
-- [x] `TASKS_WEEK8.md` (this file)
+- [x] `docs/progress/TASKS_WEEK8.md` (this file)
 - [x] Extract CWPV **test** features once (from MediaPipe; 133 `camera_1` clips)
 - [x] CLI `eval-cwpv-test` using frozen model / freeze config
 - [x] Update `README.md` for Weeks 4–8
@@ -37,14 +37,14 @@ One-shot **held-out CWPV test** evaluation with the Week 7 frozen protocol, refr
 | Validation (ref) | 99 | 0.980 | 0.976 |
 | **Held-out test** | **133** | **0.940** | **0.914** |
 
-Artifacts: `data/processed/cwpv/features_test.parquet`, `reports/cwpv_heldout_test.md`, `reports/week8_final_package.md`, `WEEK8_CLOSEOUT.md`.
+Artifacts: `data/processed/cwpv/features_test.parquet`, `reports/cwpv_heldout_test.md`, `reports/week8_final_package.md`, `docs/progress/WEEK8_CLOSEOUT.md`.
 
 ---
 
 ## Commands
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 python -m worker_activity extract-cwpv-features --splits test --view camera_1
 python -m worker_activity eval-cwpv-test
 python -m worker_activity build-week8-report

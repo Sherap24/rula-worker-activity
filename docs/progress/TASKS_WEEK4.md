@@ -53,7 +53,7 @@
 ## Commands
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 python -m worker_activity extract-cwpv-features --view camera_1
 python -m worker_activity train-cwpv-baseline
 # Optional: all cameras

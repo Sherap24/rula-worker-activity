@@ -16,7 +16,7 @@ CMA comparison: **deferred** (not downloaded).
 ## Key CLIs
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 python -m worker_activity run-cwpv-ablations
 python -m worker_activity analyze-cwpv-errors
 python -m worker_activity extract-cwpv-features --splits test --view camera_1
@@ -29,4 +29,4 @@ python -m worker_activity build-week8-report
 - `docs/manuscript_draft.md`
 - `reports/week7_ablations.md`, `reports/week7_error_analysis.md`, `reports/week7_protocol_freeze.md`
 - `reports/cwpv_heldout_test.md`, `reports/week8_final_package.md`
-- `TASKS_WEEK7.md`, `TASKS_WEEK8.md`
+- `docs/progress/TASKS_WEEK7.md`, `docs/progress/TASKS_WEEK8.md`

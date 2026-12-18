@@ -98,7 +98,7 @@ Workstreams (keep separate in design and outputs):
 
 ---
 
-## Week 4 — Started (see TASKS_WEEK4.md)
+## Week 4 — Started (see docs/progress/TASKS_WEEK4.md)
 
 - [x] `build-cwpv-baseline` — subject-disjoint splits, manifests, leakage audit
 - [x] `extract-cwpv-features` — pose + sliding-window kinematic features (train/val only)
@@ -124,7 +124,7 @@ Workstreams (keep separate in design and outputs):
 
 | # | Action | Status |
 |---|--------|--------|
-| 1 | CML at `RULA_DATA_ROOT\cml\` | **Done** (`C:\Users\asahi\Datasets\RULA`) |
+| 1 | CML at `RULA_DATA_ROOT\cml\` | **Done** (`%RULA_DATA_ROOT%`) |
 | 2 | CWPV download + extract | **In progress** |
 | 3 | Set `RULA_DATA_ROOT` persistently | **`.env` created** — set Windows user env for new shells |
 | 4 | Review CML label map → freeze taxonomy | **CML confirmed; CWPV pending** |

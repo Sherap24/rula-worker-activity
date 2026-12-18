@@ -14,7 +14,7 @@ Refine the CWPV pose baseline with **feature-set ablations** and **error analysi
 
 ## Week 7 — Items
 
-- [x] `TASKS_WEEK7.md` (this file)
+- [x] `docs/progress/TASKS_WEEK7.md` (this file)
 - [x] `configs/cwpv_ablations.yaml` + `configs/experiment_freeze_week7.yaml`
 - [x] `src/worker_activity/models/ablations.py` + CLI `run-cwpv-ablations`
 - [x] Error analysis CLI `analyze-cwpv-errors`
@@ -50,7 +50,7 @@ Freeze: RF + **full** features (`configs/experiment_freeze_week7.yaml`) — wind
 ## Commands
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 python -m worker_activity train-cwpv-baseline
 python -m worker_activity run-cwpv-ablations
 python -m worker_activity analyze-cwpv-errors
