@@ -25,7 +25,7 @@
 - Primary **video** source for pose pipeline (Week 3).
 - Version 3 (2026-02-18); 21 subjects; 8 tasks/postures; 3 repetitions; 504 video sets; 4 camera views.
 - Vision baseline uses **video only**; IMU deferred.
-- Requires ~11.6 GB — must live under `RULA_DATA_ROOT`, not OneDrive project folder.
+- Requires ~11.6 GB — must live under `RULA_DATA_ROOT`, not inside the clone.
 
 ## Deferred sources
 

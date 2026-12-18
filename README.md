@@ -1,128 +1,102 @@
-# Vision-Based Worker Activity and Ergonomic Risk Recognition
+# Construction worker activity recognition from video
 
-Research software for classifying construction worker activities and producing screening-level ergonomic indicators and zone events from site / smartphone video.
+This project takes video of a construction worker and predicts what they are doing: carrying, kneeling, lifting or lowering, overhead work, or squatting. It tracks the body with MediaPipe Pose, turns the landmarks into joint-angle and movement features, and classifies each video with a Random Forest.
 
-**Status:** Weeks 2–8 complete (foundation → pose → baselines → phone transfer → ergonomics/zones → ablations → held-out test + docs).
+## Result
 
-## Scope
+| Evaluation | Videos | Accuracy | Macro-F1 |
+|---|---:|---:|---:|
+| Held-out CWPV test, participants never seen in training | 133 | **94.0%** | **0.914** |
+| Self-filmed smartphone clips, same approach, no retraining | 10 | **20%** | 0.114 |
 
-Three **separate** workstreams:
+The model works on new people filmed in the same setup as its training data. It does not work on ordinary phone video: 20% is what uniform guessing would give with five classes. Ten clips is a small test, and short clips, framing, lighting and a single camera angle may all contribute, so the cause of the drop has not been isolated.
 
-| Stream | Description |
-|--------|-------------|
-| **A Activity recognition** | CWPV pose features → LR/RF classes (test held out until Week 8) |
-| **B Ergonomic screening** | Posture duration/frequency indicators — not activity classes |
-| **C Zone events** | Restricted-area polygon crossings — events, not classes |
+[docs/RESULTS.md](docs/RESULTS.md) has the split definition, validation and ablation numbers, limitations and the source of each figure. The raw prediction files are not in the repo; the commands below regenerate them.
 
-## Important: data location
+## How it works
 
-Large datasets live **outside** OneDrive under `RULA_DATA_ROOT`:
-
-```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+```
+video -> MediaPipe Pose landmarks -> joint angles and movement features -> Random Forest -> activity
+                                 \-> posture rules (bending, kneeling, squatting, overhead) -> screening indicators
+                                 \-> body centre against a polygon -> zone entry and exit events
 ```
 
-| Dataset | Role | Local status |
-|---------|------|--------------|
-| [CML](https://doi.org/10.6084/m9.figshare.20480787) | 3D skeleton baselines | Used Weeks 2–3 |
-| [CWPV](https://doi.org/10.6084/m9.figshare.27907818) | Primary video + pose | Full extract; `camera_1` features |
-| Local smartphone | Domain-transfer eval only | 10 clips |
-| CMA | Optional RGB comparison | **Deferred** (not downloaded) |
+The three outputs are kept separate. Posture indicators and zone events are rule-based and are never used as activity labels.
 
 ## Setup
 
-Requires **Python 3.10–3.12**.
+You need Python 3.10 to 3.12. Commands are for PowerShell.
 
 ```powershell
-cd C:\Users\asahi\OneDrive\Desktop\RULA\Project
+git clone https://github.com/Sherap24/rula-worker-activity.git
+cd rula-worker-activity
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install --upgrade pip
+.\.venv\Scripts\Activate.ps1        # macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
-Copy-Item configs\paths.example.yaml configs\paths.yaml
-Copy-Item .env.example .env
+pytest tests/ -q                    # no dataset needed
 ```
 
-## Core CLI commands
+## Reproduce the 94% result
+
+This needs the [CWPV dataset](https://doi.org/10.6084/m9.figshare.27907818) (about 11.6 GB, CC BY 4.0). Keep it outside the clone and point `RULA_DATA_ROOT` at the folder. The download script needs 7-Zip to extract the archive.
 
 ```powershell
-# Foundation
-python -m worker_activity show-sources
-python -m worker_activity validate-config
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
+python scripts/download_cwpv.py --data-root $env:RULA_DATA_ROOT
+
 python -m worker_activity build-inventory
 python -m worker_activity build-cwpv-baseline
-
-# Activity (A)
 python -m worker_activity extract-cwpv-features --view camera_1
 python -m worker_activity train-cwpv-baseline
-python -m worker_activity run-cwpv-ablations
-python -m worker_activity analyze-cwpv-errors
 python -m worker_activity extract-cwpv-features --splits test --view camera_1
 python -m worker_activity eval-cwpv-test
-
-# Phone domain transfer
-python -m worker_activity extract-smartphone-features
-python -m worker_activity evaluate-domain-transfer
-
-# Ergonomics (B) + zones (C)
-python -m worker_activity screen-ergonomics
-python -m worker_activity detect-zone-events
-python -m worker_activity build-week6-report
-
-# Close-out
-python -m worker_activity build-week8-report
-pytest tests/ -q
 ```
 
-| Command | Purpose |
-|---------|---------|
-| `extract-cwpv-features` | Pose + kinematic features (`--splits test` for held-out) |
-| `train-cwpv-baseline` | Train LR/RF on train; eval validation |
-| `run-cwpv-ablations` | Week 7 feature-set ablations (val only) |
-| `analyze-cwpv-errors` | Validation confusion / per-class errors |
-| `eval-cwpv-test` | Week 8 one-shot held-out test |
-| `evaluate-domain-transfer` | Score phone clips with CWPV models |
-| `screen-ergonomics` | Screening duration/frequency indicators |
-| `detect-zone-events` | Demo polygon entry/exit events |
-| `build-week6-report` / `build-week8-report` | End-to-end / final package reports |
+Always pass `--data-root` to the download script. The evaluation report is written to `reports/cwpv_heldout_test.md`. For manual download and folder layout, see [docs/DATA_ACQUISITION.md](docs/DATA_ACQUISITION.md).
 
-## Testing
+## Other commands
 
-```powershell
-pytest tests/ -v
+Run each with `python -m worker_activity <command>`.
+
+| Command | What it does |
+|---|---|
+| `run-cwpv-ablations` | Compare feature sets on the validation split |
+| `analyze-cwpv-errors` | Confusion and per-class errors on the validation split |
+| `extract-smartphone-features` | Pose features for your own clips in `local_smartphone/` under `RULA_DATA_ROOT` |
+| `evaluate-domain-transfer` | Score those clips with the CWPV-trained models |
+| `screen-ergonomics` | Posture duration and frequency indicators |
+| `detect-zone-events` | Entry and exit events for a demo polygon |
+| `build-week6-report`, `build-week8-report` | Combined reports |
+
+The 10 smartphone clips are private and not included. To run that test on your own video, name clips like `squatting_01.mp4`.
+
+## Repository layout
+
 ```
-
-## Project layout
-
-```
-Project/
-├── configs/                 # sources, taxonomy, pose, ablations, freeze
-├── docs/                    # scope, schema, manuscript_draft.md
-├── src/worker_activity/     # data, pose, features, models, ergonomics, zones
-├── tests/
-├── TASKS_WEEK*.md           # weekly trackers
-├── data/manifests/          # generated (gitignored)
-├── data/processed/          # pose/features (gitignored)
-└── reports/                 # generated reports (gitignored)
+configs/             dataset registry, label maps, features, frozen experiment settings
+data/                generated manifests and features (gitignored)
+docs/                results, manuscript draft, data guides
+docs/progress/       weekly work logs
+scripts/             CWPV download script
+src/worker_activity/ data, pose, features, models, ergonomics, zones
+tests/               unit tests
 ```
 
 ## Documentation
 
-- [Research scope](docs/RESEARCH_SCOPE.md)
+- [Results](docs/RESULTS.md)
 - [Manuscript draft](docs/manuscript_draft.md)
-- [Data acquisition](docs/DATA_ACQUISITION.md)
-- [Data schema](docs/DATA_SCHEMA.md)
-- [Joint mapping](docs/joint_mapping.md)
-- [Week 4](TASKS_WEEK4.md) · [Week 5](TASKS_WEEK5.md) · [Week 6](TASKS_WEEK6.md) · [Week 7](TASKS_WEEK7.md) · [Week 8](TASKS_WEEK8.md)
+- [Research scope](docs/RESEARCH_SCOPE.md)
+- [Data acquisition](docs/DATA_ACQUISITION.md), [data schema](docs/DATA_SCHEMA.md), [joint mapping](docs/joint_mapping.md)
+- [Weekly progress logs](docs/progress/)
 
 ## Limitations
 
-- Outputs are **research prototypes**, not certified safety or ergonomic assessments.
-- Taxonomy mappings are **provisional**.
-- Large phone domain gap — do not over-claim cross-device generalization.
-- Zone polygons are **demo configs**, not surveyed site geometry.
-- CMA comparison was **out of scope** for this phase.
+- This is a research prototype, not a safety or ergonomic assessment tool.
+- Activity labels are a provisional mapping of eight scripted CWPV motions to five classes.
+- The reported numbers use one of the four CWPV camera views.
+- The zone polygon is a demo, not a surveyed site.
 
 ## License
 
-Project code: MIT. Dataset licenses vary — see `configs/data_sources.yaml`.
+Project code: MIT. Dataset licenses vary; see [configs/data_sources.yaml](configs/data_sources.yaml).

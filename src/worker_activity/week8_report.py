@@ -87,7 +87,7 @@ def build_week8_report() -> Week8ReportResult:
             "Held-out test report (excerpt)": heldout_body[:3500],
             "Reproducibility commands": (
                 "```powershell\n"
-                "$env:RULA_DATA_ROOT = \"C:\\Users\\asahi\\Datasets\\RULA\"\n"
+                "$env:RULA_DATA_ROOT = \"C:\\path\\to\\datasets\\RULA\"\n"
                 "python -m worker_activity train-cwpv-baseline\n"
                 "python -m worker_activity run-cwpv-ablations\n"
                 "python -m worker_activity analyze-cwpv-errors\n"

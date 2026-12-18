@@ -1,6 +1,6 @@
 # Data directory (repository-local)
 
-Raw construction datasets **must not** be stored here. The project lives in OneDrive;
+Raw construction datasets **must not** be stored here;
 large files belong under `RULA_DATA_ROOT` (see `docs/DATA_ACQUISITION.md`).
 
 This folder holds **repository-local** processed outputs only:
