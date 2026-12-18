@@ -3,7 +3,7 @@
 
 data_root_env_var: RULA_DATA_ROOT
 
-# Repository-relative paths (inside the project, safe for OneDrive)
+# Repository-relative paths (inside the clone)
 processed_subdir: data/processed
 manifests_subdir: data/manifests
 reports_subdir: reports

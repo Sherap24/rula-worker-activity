@@ -48,7 +48,7 @@ Large drop confirms domain shift (phone vs CWPV multi-view). Report: `reports/do
 ## Commands
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 python -m worker_activity build-inventory
 python -m worker_activity train-cwpv-baseline
 python -m worker_activity extract-smartphone-features

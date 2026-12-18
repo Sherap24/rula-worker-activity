@@ -24,7 +24,7 @@ CWPV **test** split stays held out. Zone events and ergonomic indicators are **n
 
 ### Task tracker / docs
 
-- [x] Create this file (`TASKS_WEEK6.md`)
+- [x] Create this file (`docs/progress/TASKS_WEEK6.md`)
 - [x] Configs: `configs/ergonomics_screening.yaml`, `configs/zones_demo.yaml`
 
 ### Ergonomic screening (B)
@@ -71,7 +71,7 @@ Artifacts: `reports/week6_end_to_end.md`, `reports/ergonomic_screening.md`, `rep
 ## Commands
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 .\.venv\Scripts\Activate.ps1
 
 python -m worker_activity screen-ergonomics

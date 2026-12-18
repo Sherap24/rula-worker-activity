@@ -1,17 +1,13 @@
 # Data Acquisition Guide
 
-This project stores **large datasets outside the OneDrive repository**. The code repository lives at:
-
-`C:\Users\asahi\OneDrive\Desktop\RULA\Project`
-
-Raw archives and extracted datasets belong under a separate data root controlled by the `RULA_DATA_ROOT` environment variable.
+This project stores **large datasets outside the repository**. Raw archives and extracted datasets belong under a separate data root controlled by the `RULA_DATA_ROOT` environment variable.
 
 ---
 
-## 1. Why datasets live outside OneDrive
+## 1. Why datasets live outside the repository
 
 - CWPV is approximately **11.6 GB**; CML is approximately **1.2 GB**.
-- OneDrive sync conflicts with large binary files, partial uploads, and git operations.
+- If your clone sits in a synced folder such as OneDrive, sync conflicts with large binary files, partial uploads, and git operations.
 - Research data should remain local, gitignored, and reproducibly referenced via manifests — not committed.
 
 ---
@@ -21,7 +17,7 @@ Raw archives and extracted datasets belong under a separate data root controlled
 Create this layout (adjust the drive letter if needed):
 
 ```
-C:\Users\asahi\Datasets\RULA\
+%RULA_DATA_ROOT%\
     cml\
         archives\
         extracted\
@@ -36,7 +32,7 @@ C:\Users\asahi\Datasets\RULA\
 PowerShell:
 
 ```powershell
-$root = "C:\Users\asahi\Datasets\RULA"
+$root = "C:\path\to\datasets\RULA"
 @(
     "cml\archives", "cml\extracted",
     "cwpv\archives", "cwpv\extracted",
@@ -49,7 +45,7 @@ $root = "C:\Users\asahi\Datasets\RULA"
 ## 3. Set `RULA_DATA_ROOT` temporarily (PowerShell)
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 ```
 
 Verify:
@@ -67,7 +63,7 @@ python -m worker_activity audit-data
 1. Open *Settings → System → About → Advanced system settings → Environment Variables*.
 2. Under *User variables*, click *New*.
 3. Name: `RULA_DATA_ROOT`
-4. Value: `C:\Users\asahi\Datasets\RULA`
+4. Value: `C:\path\to\datasets\RULA`
 5. Restart the terminal (or Cursor) after saving.
 
 Alternatively, copy `.env.example` to `.env` and load it in your shell session. **Do not commit `.env`.**
@@ -89,11 +85,11 @@ Alternatively, copy `.env.example` to `.env` and load it in your shell session. 
 1. Download the Figshare archive manually.
 2. Save the archive to:
 
-   `C:\Users\asahi\Datasets\RULA\cml\archives\`
+   `%RULA_DATA_ROOT%\cml\archives\`
 
 3. Extract contents to:
 
-   `C:\Users\asahi\Datasets\RULA\cml\extracted\`
+   `%RULA_DATA_ROOT%\cml\extracted\`
 
 4. **Do not run 2D video pose estimation on CML** — it provides pre-extracted 3D skeleton data.
 
@@ -114,11 +110,11 @@ Alternatively, copy `.env.example` to `.env` and load it in your shell session. 
 2. Download the Figshare archive manually.
 3. Save the archive to:
 
-   `C:\Users\asahi\Datasets\RULA\cwpv\archives\`
+   `%RULA_DATA_ROOT%\cwpv\archives\`
 
 4. Extract contents to:
 
-   `C:\Users\asahi\Datasets\RULA\cwpv\extracted\`
+   `%RULA_DATA_ROOT%\cwpv\extracted\`
 
 5. **Retain the CWPV README** included with the dataset for subject, task, and camera-layout documentation.
 6. IMU files are available but **outside the initial vision baseline**.
@@ -177,7 +173,7 @@ Allowed `canonical_activity` values match the CWPV baseline classes:
 ## 9. After download — verify with CLI
 
 ```powershell
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 python -m worker_activity audit-data
 python -m worker_activity build-inventory
 ```

@@ -1,8 +1,8 @@
 # Week 6 Handoff — Continue Here
 
 **Project:** Vision-Based Worker Activity and Ergonomic Risk Recognition Using Construction Videos  
-**Repo:** `C:\Users\asahi\OneDrive\Desktop\RULA\Project`  
-**Data root:** `RULA_DATA_ROOT=C:\Users\asahi\Datasets\RULA`  
+**Repo:** https://github.com/Sherap24/rula-worker-activity  
+**Data root:** `RULA_DATA_ROOT` (your external dataset folder)  
 **Last updated:** 2026-07-22  
 **Status entering Week 6:** Weeks 2–5 complete. Next: ergonomic screening + zone events + end-to-end report.
 
@@ -11,12 +11,12 @@
 ## Prompt for new chat (copy/paste)
 
 ```
-Continue RULA construction video project at C:\Users\asahi\OneDrive\Desktop\RULA\Project.
+Continue RULA construction video project from the root of the clone.
 
 Read first:
-- WEEK6_HANDOFF.md (this file)
+- docs/progress/WEEK6_HANDOFF.md (this file)
 - docs/RESEARCH_SCOPE.md
-- TASKS_WEEK4.md, TASKS_WEEK5.md
+- docs/progress/TASKS_WEEK4.md, docs/progress/TASKS_WEEK5.md
 - docs/joint_mapping.md (Week 6 ergonomic note)
 
 Context:
@@ -32,7 +32,7 @@ Done:
 - Week 5: 10 self-filmed phone clips; domain transfer eval — phone acc ~10–20% (domain shift; clips may also be a factor)
 
 Start Week 6:
-1. Create TASKS_WEEK6.md
+1. Create docs/progress/TASKS_WEEK6.md
 2. Implement ergonomic screening from MediaPipe joint angles (duration/frequency indicators — NOT activity classes)
 3. Implement zone-event detection (polygon entry/exit — NOT activity classes)
 4. Produce an end-to-end report tying activity + screening + zone outputs
@@ -46,8 +46,8 @@ Do not merge workstreams. Do not retrain on phone video or CWPV test.
 ## Environment
 
 ```powershell
-cd C:\Users\asahi\OneDrive\Desktop\RULA\Project
-$env:RULA_DATA_ROOT = "C:\Users\asahi\Datasets\RULA"
+# from the root of your clone
+$env:RULA_DATA_ROOT = "C:\path\to\datasets\RULA"
 .\.venv\Scripts\Activate.ps1
 python -m worker_activity --help
 pytest tests/ -q
@@ -63,7 +63,7 @@ Key paths:
 | CWPV features (camera_1) | `data/processed/cwpv/features_train_val.parquet` |
 | CWPV models | `outputs/models/` |
 | Phone features | `data/processed/local_smartphone/features.parquet` |
-| Phone videos | `C:\Users\asahi\Datasets\RULA\local_smartphone\` |
+| Phone videos | `%RULA_DATA_ROOT%\local_smartphone\` |
 | Domain-transfer report | `reports/domain_transfer_smartphone.md` |
 
 ---
