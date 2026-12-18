@@ -99,4 +99,4 @@ tests/               unit tests
 
 ## License
 
-Project code: MIT. Dataset licenses vary; see [configs/data_sources.yaml](configs/data_sources.yaml).
+Project code: MIT (see [LICENSE](LICENSE)). Dataset licenses vary; see [configs/data_sources.yaml](configs/data_sources.yaml).
