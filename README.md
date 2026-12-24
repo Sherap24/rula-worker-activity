@@ -11,6 +11,8 @@ This project takes video of a construction worker and predicts what they are doi
 
 The model works on new people filmed in the same setup as its training data. It does not work on ordinary phone video: 20% is what uniform guessing would give with five classes. Ten clips is a small test, and short clips, framing, lighting and a single camera angle may all contribute, so the cause of the drop has not been isolated.
 
+**Since then:** a [follow-up](docs/PHONE_GAP_FOLLOWUP.md) found that the phone clips cut off the head and hands and that the original features depended on framing. New body-centred features keep 96.8% cross-validated accuracy when CWPV skeletons are re-framed, where the original ones fall to 86–87%. The phone test still needs to be refilmed.
+
 [docs/RESULTS.md](docs/RESULTS.md) has the split definition, validation and ablation numbers, limitations and the source of each figure. The raw prediction files are not in the repo; the commands below regenerate them.
 
 ## How it works
@@ -61,6 +63,7 @@ Run each with `python -m worker_activity <command>`.
 | Command | What it does |
 |---|---|
 | `run-cwpv-ablations` | Compare feature sets on the validation split |
+| `evaluate-framing-robustness` | Compare original and body-centred features on re-framed clips |
 | `analyze-cwpv-errors` | Confusion and per-class errors on the validation split |
 | `extract-smartphone-features` | Pose features for your own clips in `local_smartphone/` under `RULA_DATA_ROOT` |
 | `evaluate-domain-transfer` | Score those clips with the CWPV-trained models |
