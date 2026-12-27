@@ -62,7 +62,6 @@ def test_extract_train_features_one_per_logical_sample(
     tmp_path, monkeypatch,
 ):
     data_root = tmp_path / "RULA"
-    repo_root = Path(__file__).resolve().parents[1]
     bones_15 = LAYOUT_15.bones
     rel_base = "cml/extracted/Construction_Related_Data/x/15_nodes/bending"
     json_dir = data_root / rel_base
@@ -92,7 +91,6 @@ def test_extract_train_features_one_per_logical_sample(
     manifest.to_csv(manifest_path, index=False)
 
     monkeypatch.setenv("RULA_DATA_ROOT", str(data_root))
-    monkeypatch.chdir(repo_root)
 
     result = extract_train_features(train_manifest=manifest_path, data_root=data_root)
     assert len(result.features_15) == 1

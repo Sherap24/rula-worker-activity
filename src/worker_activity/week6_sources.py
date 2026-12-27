@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from worker_activity.config import PathsConfig
+from worker_activity.config import PathsConfig, load_yaml
 from worker_activity.data.cwpv_metadata import parse_cwpv_filename
 
 
@@ -24,6 +24,20 @@ class PoseVideoRef:
     view_id: str | None = None
     split: str | None = None
     stem: str = ""
+    frame_stride: int = 1
+
+    def sampled_fps(self, default_fps: float) -> float:
+        """Pose frames per second of video, after frame skipping."""
+        fps = self.fps if self.fps and self.fps > 0 else default_fps
+        return float(fps) / self.frame_stride
+
+
+def _frame_stride(paths: PathsConfig, config_name: str) -> int:
+    """Frame stride the saved poses were extracted with."""
+    path = paths.repo_root / "configs" / config_name
+    if not path.is_file():
+        return 2
+    return int(load_yaml(path).get("extraction", {}).get("frame_stride", 2))
 
 
 def _pose_path_for(processed_dir: Path, source: str, file_name: str) -> Path:
@@ -49,6 +63,7 @@ def select_phone_videos(
     if max_videos is not None:
         phone = phone.head(max_videos)
 
+    frame_stride = _frame_stride(paths, "smartphone_pose_features.yaml")
     refs: list[PoseVideoRef] = []
     for _, row in phone.iterrows():
         file_name = str(row["file_name"])
@@ -70,6 +85,7 @@ def select_phone_videos(
                 ),
                 subject_id=str(row["subject_id"]) if pd.notna(row.get("subject_id")) else None,
                 stem=Path(file_name).stem,
+                frame_stride=frame_stride,
             )
         )
     return refs
@@ -107,6 +123,7 @@ def select_cwpv_sample_videos(
     if "split" in df.columns:
         df = df[df["split"].astype(str).str.lower() != "test"]
 
+    frame_stride = _frame_stride(paths, "cwpv_pose_features.yaml")
     preferred: list[PoseVideoRef] = []
     used_motions: set[str] = set()
     leftovers: list[PoseVideoRef] = []
@@ -142,6 +159,7 @@ def select_cwpv_sample_videos(
             view_id=row_view,
             split=str(row["split"]) if pd.notna(row.get("split")) else None,
             stem=Path(file_name).stem,
+            frame_stride=frame_stride,
         )
         if row_motion in motion_ids and row_motion not in used_motions:
             preferred.append(ref)

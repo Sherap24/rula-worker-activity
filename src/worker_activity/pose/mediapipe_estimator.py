@@ -121,7 +121,7 @@ class MediaPipePoseEstimator:
                         "z": float(landmark.z),
                         "visibility": float(getattr(landmark, "visibility", 0.0) or 0.0),
                     }
-            timestamp = (idx / fps_val) if fps_val else None
+            timestamp = (idx * frame_stride / fps_val) if fps_val else None
             sequence.frames.append(
                 PoseFrame(
                     frame_index=idx,

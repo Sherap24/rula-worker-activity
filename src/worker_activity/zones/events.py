@@ -97,8 +97,15 @@ def detect_events_for_frames(
     point_mode: str,
     fps: float,
     min_consecutive: int,
+    frame_indices: list[int] | None = None,
 ) -> list[dict[str, Any]]:
-    """Emit restricted_zone_entry / restricted_zone_exit events."""
+    """Emit restricted_zone_entry / restricted_zone_exit events.
+
+    ``fps`` is the rate of the sampled frames. ``frame_indices`` gives each frame's
+    position among them, which matters when frames without a pose were left out.
+    """
+    if frame_indices is None:
+        frame_indices = list(range(len(frames)))
     if min_consecutive < 1:
         min_consecutive = 1
     events: list[dict[str, Any]] = []
@@ -138,7 +145,7 @@ def detect_events_for_frames(
             confirmed.append(current)
 
         prev = False
-        for idx, cur in enumerate(confirmed):
+        for idx, cur in zip(frame_indices, confirmed, strict=True):
             if cur and not prev:
                 events.append(
                     {
@@ -170,7 +177,7 @@ def _detect_video(ref: PoseVideoRef, cfg: dict[str, Any]) -> tuple[list[dict[str
         raise FileNotFoundError(f"Pose parquet missing: {ref.pose_parquet}")
     pose_df = pd.read_parquet(ref.pose_parquet)
     frames = pose_frames_from_parquet(pose_df)
-    fps = float(ref.fps) if ref.fps and ref.fps > 0 else float(cfg.get("default_fps", 30.0))
+    fps = ref.sampled_fps(float(cfg.get("default_fps", 30.0)))
     point_mode = str(cfg.get("point_mode", "body_center"))
     min_consecutive = int(cfg.get("min_consecutive_frames", 2))
     polygons = polygons_for_video(cfg, ref.stem)
@@ -180,6 +187,9 @@ def _detect_video(ref: PoseVideoRef, cfg: dict[str, Any]) -> tuple[list[dict[str
         point_mode=point_mode,
         fps=fps,
         min_consecutive=min_consecutive,
+        frame_indices=(
+            [int(i) for i in sorted(pose_df["frame_index"].unique())] if len(pose_df) else []
+        ),
     )
     enriched = []
     for ev in events:
