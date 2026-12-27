@@ -27,6 +27,7 @@ from worker_activity.models.baseline_classifier import train_cwpv_baseline_class
 from worker_activity.models.domain_transfer import evaluate_domain_transfer
 from worker_activity.models.ablations import run_cwpv_ablations
 from worker_activity.models.error_analysis import analyze_cwpv_errors
+from worker_activity.models.framing_robustness import evaluate_framing_robustness
 from worker_activity.models.heldout_eval import eval_cwpv_test
 from worker_activity.week8_report import build_week8_report
 from worker_activity.data.inventory import audit_data_sources, build_inventory
@@ -108,6 +109,11 @@ def _build_parser() -> argparse.ArgumentParser:
     sub.add_parser(
         "run-cwpv-ablations",
         help="Week 7 feature-set ablations on CWPV validation (never test)",
+    )
+
+    sub.add_parser(
+        "evaluate-framing-robustness",
+        help="Compare original and body-centred features on re-framed CWPV clips (never test)",
     )
 
     analyze_err = sub.add_parser(
@@ -279,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         "extract-cwpv-features": cmd_extract_cwpv_features,
         "train-cwpv-baseline": cmd_train_cwpv_baseline,
         "run-cwpv-ablations": cmd_run_cwpv_ablations,
+        "evaluate-framing-robustness": cmd_evaluate_framing_robustness,
         "analyze-cwpv-errors": cmd_analyze_cwpv_errors,
         "eval-cwpv-test": cmd_eval_cwpv_test,
         "build-week8-report": cmd_build_week8_report,
@@ -651,6 +658,19 @@ def cmd_run_cwpv_ablations(_args: argparse.Namespace) -> int:
     print(f"  Freeze note: {result.freeze_report_path}")
     for warning in result.warnings:
         print(f"  NOTE: {warning}")
+    return 0
+
+
+def cmd_evaluate_framing_robustness(_args: argparse.Namespace) -> int:
+    ensure_repo_output_dirs(resolve_paths_config())
+    try:
+        table, report = evaluate_framing_robustness()
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    print(table.to_string(index=False))
+    print(f"  Report: {report}")
     return 0
 
 
