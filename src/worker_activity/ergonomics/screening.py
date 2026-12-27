@@ -48,7 +48,10 @@ def screen_pose_frames(
     *,
     fps: float | None = None,
 ) -> dict[str, float]:
-    """Aggregate screening indicators for one pose sequence."""
+    """Aggregate screening indicators for one pose sequence.
+
+    ``fps`` is the rate of the frames given, so divide the video rate by the frame stride.
+    """
     min_consecutive = int(cfg.get("min_consecutive_frames", 3))
     use_fps = float(fps) if fps and fps > 0 else float(cfg.get("default_fps", 30.0))
 
@@ -96,7 +99,8 @@ def _screen_video(ref: PoseVideoRef, cfg: dict[str, Any]) -> dict[str, Any]:
         raise FileNotFoundError(f"Pose parquet missing: {ref.pose_parquet}")
     pose_df = pd.read_parquet(ref.pose_parquet)
     frames = pose_frames_from_parquet(pose_df)
-    metrics = screen_pose_frames(frames, cfg, fps=ref.fps)
+    fps = ref.sampled_fps(float(cfg.get("default_fps", 30.0)))
+    metrics = screen_pose_frames(frames, cfg, fps=fps)
     row: dict[str, Any] = {
         "source": ref.source,
         "relative_path": ref.relative_path,

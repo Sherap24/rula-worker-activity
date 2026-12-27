@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
+import pytest
 
 from worker_activity.ergonomics.rules import (
     count_bouts,
@@ -10,8 +12,9 @@ from worker_activity.ergonomics.rules import (
     frame_indicators,
     trunk_flexion_from_vertical_deg,
 )
-from worker_activity.ergonomics.screening import screen_pose_frames
-from worker_activity.zones.events import detect_events_for_frames
+from worker_activity.ergonomics.screening import _screen_video, screen_pose_frames
+from worker_activity.week6_sources import PoseVideoRef
+from worker_activity.zones.events import _detect_video, detect_events_for_frames
 from worker_activity.zones.geometry import point_in_polygon
 
 
@@ -152,3 +155,45 @@ def test_squat_indicator_fires():
     ind = frame_indicators(_squat_landmarks(), DEFAULT_CFG)
     assert ind["squatting"] is True or ind["kneeling"] is True or ind["awkward"] is True
     assert not np.isnan(ind["knee_flexion_deg"])
+
+
+def test_saved_poses_are_timed_in_video_seconds(tmp_path):
+    """60 fps video, every 2nd frame kept: 30 pose frames are one second."""
+    frames = [_squat_frame() for _ in range(30)]
+    ref = _pose_ref(tmp_path, frames, range(30), fps=60.0)
+    assert _screen_video(ref, DEFAULT_CFG)["squatting_duration_s"] == pytest.approx(1.0)
+
+
+def test_zone_event_time_counts_frames_without_a_pose(tmp_path):
+    outside, inside = {"LEFT_HIP": (0.1, 0.5)}, {"LEFT_HIP": (0.7, 0.5)}
+    frames = [{**f, "RIGHT_HIP": f["LEFT_HIP"]} for f in [outside] * 5 + [inside] * 5]
+    ref = _pose_ref(tmp_path, frames, [*range(5), *range(35, 40)], fps=30.0)
+    zone = {"id": "z", "label": "z", "vertices": [[0.5, 0], [1, 0], [1, 1], [0.5, 1]]}
+    events, _ = _detect_video(ref, {"default_polygons": [zone], "min_consecutive_frames": 1})
+    assert [e["event_type"] for e in events] == ["restricted_zone_entry"]
+    assert events[0]["frame_index"] == 35
+    assert events[0]["timestamp_s"] == pytest.approx(35 * 2 / 30)
+
+
+def _squat_frame():
+    points = {"NOSE": (0.5, 0.3)}
+    for side in ("LEFT", "RIGHT"):
+        points |= {
+            f"{side}_SHOULDER": (0.5, 0.4),
+            f"{side}_WRIST": (0.5, 0.6),
+            f"{side}_HIP": (0.5, 0.7),
+            f"{side}_KNEE": (0.7, 0.7),
+            f"{side}_ANKLE": (0.6, 0.9),
+        }
+    return points
+
+
+def _pose_ref(tmp_path, frames, indices, *, fps):
+    rows = [
+        {"frame_index": i, "landmark": name, "x": x, "y": y, "z": 0.0, "visibility": 1.0}
+        for i, frame in zip(indices, frames, strict=True)
+        for name, (x, y) in frame.items()
+    ]
+    path = tmp_path / "clip_pose.parquet"
+    pd.DataFrame(rows).to_parquet(path, index=False)
+    return PoseVideoRef("cwpv", "clip.avi", "clip.avi", path, fps=fps, stem="clip", frame_stride=2)
